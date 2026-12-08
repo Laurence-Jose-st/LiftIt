@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null
   token: string | null
   isAuthenticated: boolean
-  login: (token: string, user: User, rememberMe?: boolean) => void
+  login: (token: string, user: User) => void
   logout: () => void
   loading: boolean
 }
@@ -31,9 +31,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Check for existing token on mount (check both localStorage and sessionStorage)
-    const storedToken = localStorage.getItem('token') || sessionStorage.getItem('token')
-    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
+    // Check for existing token on mount
+    const storedToken = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
 
     if (storedToken && storedUser) {
       try {
@@ -43,34 +43,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         console.error('Failed to parse stored user:', error)
         localStorage.removeItem('token')
         localStorage.removeItem('user')
-        sessionStorage.removeItem('token')
-        sessionStorage.removeItem('user')
       }
     }
     setLoading(false)
   }, [])
 
-  const login = (newToken: string, newUser: User, rememberMe: boolean = true) => {
+  const login = (newToken: string, newUser: User) => {
     console.log('AuthContext login - User role:', newUser.role)
     console.log('AuthContext login - User role (uppercase):', newUser.role?.toUpperCase())
-    console.log('AuthContext login - Remember me:', rememberMe)
     setToken(newToken)
     setUser(newUser)
-
-    // Use localStorage if rememberMe is true, otherwise use sessionStorage
-    if (rememberMe) {
-      localStorage.setItem('token', newToken)
-      localStorage.setItem('user', JSON.stringify(newUser))
-      // Clear sessionStorage to avoid conflicts
-      sessionStorage.removeItem('token')
-      sessionStorage.removeItem('user')
-    } else {
-      sessionStorage.setItem('token', newToken)
-      sessionStorage.setItem('user', JSON.stringify(newUser))
-      // Clear localStorage to avoid conflicts
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-    }
+    localStorage.setItem('token', newToken)
+    localStorage.setItem('user', JSON.stringify(newUser))
   }
 
   const logout = () => {

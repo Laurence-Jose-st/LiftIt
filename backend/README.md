@@ -22,11 +22,6 @@ DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
 PORT=3000
 ```
 
-Notes:
-- `DATABASE_URL` is your PostgreSQL connection string (Neon or Supabase).
-- `SUPABASE_ANON_KEY` is the public anon key only — never use a `service_role` key here or in the client.
-- Never commit `.env` or any secret values.
-
 3. Generate Prisma client:
 ```bash
 npm run prisma:generate

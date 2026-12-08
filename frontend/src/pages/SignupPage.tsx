@@ -1,67 +1,30 @@
-import { useState } from 'react'
 import Signup from '../components/Signup'
-import ProfileSetup from '../components/ProfileSetup'
 import { registerUser } from '../services/api'
 import { useAuth } from '../contexts/AuthContext'
 
-interface SignupData {
-  username: string
-  email: string
-  password: string
-  verificationToken: string
-}
-
 function SignupPage() {
-  const { login, token } = useAuth()
-  const [step, setStep] = useState(1)
-  const [signupData, setSignupData] = useState<SignupData | null>(null)
+  const { login } = useAuth()
 
-  const handleSignup = async (data: SignupData) => {
+  const handleSignup = async (data: { username: string; email: string; password: string; verificationToken: string }) => {
     try {
       const response = await registerUser(data)
       console.log('User signed up:', response)
 
-      // Store signup data for Screen 2
-      setSignupData({
-        username: data.username,
-        email: data.email,
-        password: data.password,
-        verificationToken: data.verificationToken
-      })
-
-      // Use AuthContext login function to store token
+      // Use AuthContext login function
       login(response.data.token, response.data.user)
 
-      // Move to Screen 2 (Profile Setup)
-      setStep(2)
+      window.location.href = '/';
     } catch (error) {
       console.error('Signup error:', error)
       throw error
     }
   }
-
-  // Screen 1: Account Creation
-  if (step === 1) {
-    return (
-      <Signup
-        onSubmit={handleSignup}
-        title="Create Account"
-      />
-    )
-  }
-
-  // Screen 2: Profile Setup (only renders if signupData exists)
-  if (step === 2 && signupData) {
-    return (
-      <ProfileSetup
-        email={signupData.email}
-        username={signupData.username}
-        token={token || ''}
-      />
-    )
-  }
-
-  return null
+  return (
+    <Signup
+      onSubmit={handleSignup}
+      title="Create Account"
+    />
+  )
 }
 
 export default SignupPage;

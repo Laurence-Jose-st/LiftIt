@@ -2,13 +2,12 @@ import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma.js';
 
 export const JWT_SECRET = process.env.JWT_SECRET || 'lift-it-super-secret-jwt-key-2026-secure-fitness-app';
-export const JWT_EXPIRES_IN_REMEMBER = '7d';
-export const JWT_EXPIRES_IN_SESSION = '1d';
+export const JWT_EXPIRES_IN = '7d';
 
 /**
  * Generate a cryptographically signed JWT token for an authenticated user
  */
-export function generateToken(user, rememberMe = true) {
+export function generateToken(user) {
   try {
     if (!JWT_SECRET) {
       console.error('JWT_SECRET is not configured');
@@ -22,11 +21,8 @@ export function generateToken(user, rememberMe = true) {
       username: user.username,
     };
 
-    // Use different expiration based on rememberMe preference
-    const expiresIn = rememberMe ? JWT_EXPIRES_IN_REMEMBER : JWT_EXPIRES_IN_SESSION;
-
-    console.log('Generating token for user:', payload.userId, 'Remember me:', rememberMe, 'Expires in:', expiresIn);
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn });
+    console.log('Generating token for user:', payload.userId);
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
     console.log('Token generated successfully');
     return token;
   } catch (error) {
