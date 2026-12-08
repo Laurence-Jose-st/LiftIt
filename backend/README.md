@@ -4,28 +4,22 @@ Node.js and Express REST API with Prisma ORM for Neon PostgreSQL database.
 
 ## Setup
 
-1. Install dependencies:
+Stack: **Supabase, React + Vite, Node.js, Express, Prisma ORM, and Neon PostgreSQL** (free/open-source stack).
+
+1. Install **Node.js (LTS)** from the official site and install project dependencies:
 ```bash
 npm install
 ```
 
-2. Configure environment variables:
+2. Copy `.env.example` (which lists variable names only, with no secret values) to `.env`:
 ```bash
 cp .env.example .env
 ```
 
-Update the `.env` file with your values. Required variable names:
-```
-DATABASE_URL=
-PORT=
-NODE_ENV=
-JWT_SECRET=
-SUPABASE_URL=
-SUPABASE_ANON_KEY=
-FRONTEND_URL=
-EMAIL_USER=
-EMAIL_APP_PASSWORD=
-EMAIL_FROM_NAME=
+Update `.env` with your local `PORT` (default `3000`) and your Neon PostgreSQL `DATABASE_URL` connection string (do not commit `.env` or secret/service_role keys):
+```env
+DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
+PORT=3000
 ```
 
 Notes:
@@ -42,6 +36,13 @@ npm run prisma:generate
 ```bash
 npm run prisma:migrate
 ```
+
+5. Start the backend server locally:
+```bash
+npm run dev
+```
+
+6. Open the local URL in your browser or API client (for example, `http://localhost:3000/api` or `http://localhost:3000/health`).
 
 ## Available Scripts
 
@@ -63,7 +64,7 @@ npm run prisma:migrate
 
 ## Project Structure
 
-```
+```text
 backend/
 ├── index.js              # Main server file
 ├── prisma/
@@ -72,7 +73,7 @@ backend/
 │   └── index.js          # API routes
 ├── middleware/
 │   └── errorHandler.js   # Error handling middleware
-├── .env                  # Environment variables
+├── .env.example          # Environment variable names template (no secrets)
 └── package.json          # Dependencies and scripts
 ```
 
