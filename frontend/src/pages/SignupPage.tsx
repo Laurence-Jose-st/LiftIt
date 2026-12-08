@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import Signup from '../components/Signup'
 import ProfileSetup from '../components/ProfileSetup'
 import { registerUser } from '../services/api'
@@ -14,7 +13,6 @@ interface SignupData {
 
 function SignupPage() {
   const { login, token } = useAuth()
-  const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [signupData, setSignupData] = useState<SignupData | null>(null)
 
