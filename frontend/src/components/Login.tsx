@@ -5,7 +5,7 @@ import Carousel from 'react-bootstrap/Carousel'
 import '../App.css'
 
 interface LoginProps {
-  onLogin?: (credentials: { email: string; password: string }) => void
+  onLogin?: (credentials: { email: string; password: string; rememberMe?: boolean }) => void
   title?: string
   showRememberMe?: boolean
   showForgotPassword?: boolean
@@ -33,7 +33,7 @@ function Login({
 
     try {
       if (onLogin) {
-        await onLogin({ email, password })
+        await onLogin({ email, password, rememberMe })
       } else {
         console.log('Login credentials:', { email, password, rememberMe })
       }

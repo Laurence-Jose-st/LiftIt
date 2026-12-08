@@ -414,9 +414,10 @@ export const authController = {
    */
   async login(req, res) {
     try {
-      const { email, password } = req.body;
+      const { email, password, rememberMe = true } = req.body;
 
       console.log('Login attempt for email:', email);
+      console.log('Remember me:', rememberMe);
 
       if (!email || !password) {
         console.log('Login failed: Missing credentials');
@@ -476,7 +477,7 @@ export const authController = {
       }
 
       console.log('Generating token for user:', user.id);
-      const token = generateToken(user);
+      const token = generateToken(user, rememberMe);
 
       if (!token) {
         console.error('Login failed: Token generation failed');

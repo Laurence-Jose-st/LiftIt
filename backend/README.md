@@ -14,11 +14,24 @@ npm install
 cp .env.example .env
 ```
 
-Update the `.env` file with your Neon database connection string:
+Update the `.env` file with your values. Required variable names:
 ```
-DATABASE_URL="postgresql://user:password@host:5432/database?sslmode=require"
-PORT=3000
+DATABASE_URL=
+PORT=
+NODE_ENV=
+JWT_SECRET=
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+FRONTEND_URL=
+EMAIL_USER=
+EMAIL_APP_PASSWORD=
+EMAIL_FROM_NAME=
 ```
+
+Notes:
+- `DATABASE_URL` is your PostgreSQL connection string (Neon or Supabase).
+- `SUPABASE_ANON_KEY` is the public anon key only — never use a `service_role` key here or in the client.
+- Never commit `.env` or any secret values.
 
 3. Generate Prisma client:
 ```bash
