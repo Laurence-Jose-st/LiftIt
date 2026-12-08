@@ -8,7 +8,7 @@ pnpm-lock.yaml
 .env
 .env.local
 .env.*.local
-!.env.example
+.env.example
 
 # Build outputs
 dist
@@ -60,11 +60,3 @@ Thumbs.db
 .devin
 .claude
 .cursor
-
-DASHBOARD_README.md
-LOGIN_API_README.md
-LOGIN_REQUEST_LIFECYCLE.md
-LOGIN_REQUEST_TABLE.md
-MEALS_GET_REQUEST.md
-README.md
-WORKOUT_README.md

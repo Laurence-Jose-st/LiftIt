@@ -1,7 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css'
 import { Carousel } from 'react-bootstrap'
 import { useAuth } from '../contexts/AuthContext'
-import { useLocation } from 'react-router-dom'
 import WorkoutCharts from '../components/WorkoutCharts'
 import { workoutService, mealService } from '../services/api'
 import { useState, useEffect } from 'react'
@@ -10,9 +9,7 @@ import '../App.css'
 
 function Dashboard() {
   const { user } = useAuth()
-  const location = useLocation()
   const currentDate = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
-  const [flashMessage, setFlashMessage] = useState<string | null>(null)
   const [dailyStats, setDailyStats] = useState({
     exercises: 0,
     totalSets: 0,
@@ -30,15 +27,6 @@ function Dashboard() {
   const [progressiveData, setProgressiveData] = useState<any>(null)
   const [todayMeals, setTodayMeals] = useState<any[]>([])
   const [todayWorkouts, setTodayWorkouts] = useState<any[]>([])
-
-  // Handle flash message from router state (one-time message)
-  useEffect(() => {
-    if (location.state?.flashMessage) {
-      setFlashMessage(location.state.flashMessage)
-      // Clear the flash message after it's displayed
-      window.history.replaceState({}, document.title, location.pathname)
-    }
-  }, [location])
 
   useEffect(() => {
     fetchDailyStats()
@@ -134,11 +122,6 @@ function Dashboard() {
       <div className="container mt-3">
         <div className="row">
           <div className="col-12">
-            {flashMessage && (
-              <div className="alert alert-success mb-3" role="alert">
-                {flashMessage}
-              </div>
-            )}
             <p className="mb-0 finlandica-text-regular text-off-white">{currentDate}</p>
             <h5 className=" card-title mb-4 finlandica-text-regular text-pure-white">Welcome, {user?.username || 'User'}!</h5>
 
