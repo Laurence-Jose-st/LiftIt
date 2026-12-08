@@ -51,10 +51,6 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 
-# Uploads
-backend/uploads/
-uploads/
-
 # Misc
 *.tsbuildinfo
 .eslintcache

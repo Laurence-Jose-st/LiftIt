@@ -1,7 +1,8 @@
 import express from 'express';
 import { authController } from '../controllers/authController.js';
 import { verifyToken } from '../middleware/auth.js';
-import { uploadAvatar, handleUploadError } from '../middleware/upload.js';
+import { uploadAvatar } from '../middleware/multerMemory.js';
+import { uploadToSupabase, handleUploadError } from '../middleware/supabaseUpload.js';
 
 const router = express.Router();
 
@@ -13,9 +14,6 @@ router.post('/validate-email', authController.validateEmail);
 router.post('/request-verification', authController.requestVerification);
 router.post('/verify-email', authController.verifyEmail);
 router.get('/me', verifyToken, authController.getMe);
-router.put('/profile', verifyToken, uploadAvatar, handleUploadError, (req, res, next) => {
-  console.log('Profile route hit');
-  next();
-}, authController.updateProfile);
+router.put('/profile', verifyToken, uploadAvatar, uploadToSupabase, handleUploadError, authController.updateProfile);
 
 export default router;

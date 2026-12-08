@@ -613,10 +613,10 @@ export const authController = {
 
       console.log('Profile update request for userId:', userId);
       console.log('Request body:', req.body);
-      console.log('Request file:', req.file);
+      console.log('Avatar URL from Supabase:', req.avatarUrl);
 
       const { username } = req.body;
-      const avatarUrl = req.file ? `/uploads/avatars/${req.file.filename}` : undefined;
+      const avatarUrl = req.avatarUrl || undefined;
 
       console.log('Updating profile with:', { username, avatarUrl });
 
