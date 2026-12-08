@@ -29,7 +29,7 @@ export interface AuthResponse {
   };
 }
 
-export const loginUser = async (credentials: { email: string; password: string }): Promise<AuthResponse> => {
+export const loginUser = async (credentials: { email: string; password: string; rememberMe?: boolean }): Promise<AuthResponse> => {
   const response = await fetch(`${API_BASE}/users/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

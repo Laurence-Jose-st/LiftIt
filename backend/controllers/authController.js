@@ -414,9 +414,10 @@ export const authController = {
    */
   async login(req, res) {
     try {
-      const { email, password } = req.body;
+      const { email, password, rememberMe = true } = req.body;
 
       console.log('Login attempt for email:', email);
+      console.log('Remember me:', rememberMe);
 
       if (!email || !password) {
         console.log('Login failed: Missing credentials');
@@ -476,7 +477,7 @@ export const authController = {
       }
 
       console.log('Generating token for user:', user.id);
-      const token = generateToken(user);
+      const token = generateToken(user, rememberMe);
 
       if (!token) {
         console.error('Login failed: Token generation failed');
@@ -605,25 +606,45 @@ export const authController = {
     try {
       const userId = req.user?.userId;
       if (!userId) {
+        console.log('Profile update failed: Unauthorized - no userId');
         res.status(401).json({ success: false, error: 'Unauthorized' });
         return;
       }
 
+      console.log('Profile update request for userId:', userId);
+      console.log('Request body:', req.body);
+      console.log('Avatar URL from Supabase:', req.avatarUrl);
+
       const { username } = req.body;
+      const avatarUrl = req.avatarUrl || undefined;
+
+      console.log('Updating profile with:', { username, avatarUrl });
 
       const updated = await prisma.users.update({
         where: { id: userId },
         data: {
-          ...(username !== undefined && { username })
+          ...(username !== undefined && { username }),
+          ...(avatarUrl !== undefined && { avatar_url: avatarUrl })
         }
       });
+
+      console.log('Profile updated successfully:', updated.id);
 
       res.status(200).json({
         success: true,
         message: 'Profile updated successfully.',
-        data: updated,
+        data: {
+          id: updated.id,
+          username: updated.username,
+          email: updated.email,
+          avatar_url: updated.avatar_url,
+          role: updated.role,
+          flagged: updated.flagged,
+          createdAt: updated.created_at,
+        },
       });
     } catch (error) {
+      console.error('Profile update error:', error);
       res.status(500).json({ success: false, error: error.message });
     }
   },
