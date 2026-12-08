@@ -1,5 +1,30 @@
 # React + TypeScript + Vite
 
+## Setup
+
+Stack: **Supabase, React + Vite, Node.js, Express, Prisma ORM, and Neon PostgreSQL** (free/open-source stack).
+
+1. Install **Node.js (LTS)** from the official site and install frontend dependencies:
+```bash
+npm install
+```
+
+2. Copy `.env.example` (variable names only, no secret values or `service_role` key) to `.env`:
+```bash
+cp .env.example .env
+```
+
+Fill in your local environment values in `.env` (do not commit `.env` or secret keys).
+
+3. Start the frontend development server locally:
+```bash
+npm run dev
+```
+
+4. Open the local address shown in the terminal (for example, `http://localhost:5173`).
+
+---
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
@@ -41,7 +66,6 @@ export default defineConfig([
     },
   },
 ])
-
 ```
 
 You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
@@ -71,5 +95,4 @@ export default defineConfig([
     },
   },
 ])
-
 ```
