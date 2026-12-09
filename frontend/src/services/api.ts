@@ -92,6 +92,28 @@ export const updateProfile = async (profile: { username?: string }): Promise<Use
   return data.data;
 };
 
+export const profileSetup = async (formData: FormData): Promise<any> => {
+  const token = localStorage.getItem('token');
+  const headers: { Authorization?: string } = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE}/users/auth/profile-setup`, {
+    method: 'POST',
+    headers: headers,
+    body: formData, // FormData for file upload - don't set Content-Type header
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Failed to complete profile setup');
+  }
+
+  return data;
+};
+
 // Workout API
 export const workoutService = {
   getWorkouts: async () => {

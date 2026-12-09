@@ -3,6 +3,8 @@ import crypto from 'crypto';
 import prisma from '../lib/prisma.js';
 import { generateToken } from '../middleware/auth.js';
 import { sendPasswordResetEmail, sendPasswordResetConfirmationEmail, sendVerificationCode } from '../utils/emailService.js';
+import { uploadToStorage, deleteFromStorage } from '../utils/storage.js';
+import { generateUniqueFilename } from '../middleware/upload.js';
 
 export const authController = {
   /**
@@ -625,6 +627,108 @@ export const authController = {
       });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });
+    }
+  },
+
+  /**
+   * Profile Setup (Screen 2 of Sign Up Flow)
+   * Handles profile photo upload and additional profile information
+   * Requires JWT authentication (Step 4)
+   * Uploads to Supabase Storage (cloud bucket) instead of local disk
+   */
+  async profileSetup(req, res) {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized. Authentication token required.',
+          code: 'AUTH_TOKEN_MISSING',
+        });
+        return;
+      }
+
+      const { username, bio } = req.body;
+      const profilePhoto = req.file; // File uploaded via multer (memory storage)
+
+      // Build update data object
+      const updateData = {};
+
+      if (username !== undefined) {
+        updateData.username = username.trim();
+      }
+
+      if (bio !== undefined) {
+        updateData.bio = bio.trim();
+      }
+
+      let fileUploadInfo = null;
+
+      if (profilePhoto) {
+        // Generate unique filename for cloud storage
+        const generatedFilename = generateUniqueFilename(profilePhoto.originalname, userId);
+
+        try {
+          // Upload to Supabase Storage (cloud bucket)
+          const uploadResult = await uploadToStorage(
+            profilePhoto.buffer,
+            generatedFilename,
+            profilePhoto.mimetype
+          );
+
+          // Store the cloud storage path and URL
+          updateData.profile_photo = generatedFilename;
+          updateData.profile_photo_path = uploadResult.url;
+
+          // Return file upload info for verification (Step 8)
+          fileUploadInfo = {
+            originalFilename: profilePhoto.originalname,
+            generatedFilename: generatedFilename,
+            generatedPath: uploadResult.path,
+            publicUrl: uploadResult.url,
+            size: profilePhoto.size,
+            mimetype: profilePhoto.mimetype
+          };
+        } catch (uploadError) {
+          console.error('File upload error:', uploadError);
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to upload profile photo to cloud storage.',
+            code: 'STORAGE_UPLOAD_FAILED',
+            details: process.env.NODE_ENV === 'development' ? uploadError.message : undefined,
+          });
+        }
+      }
+
+      const updated = await prisma.users.update({
+        where: { id: userId },
+        data: updateData
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile setup completed successfully.',
+        data: {
+          user: {
+            id: updated.id,
+            username: updated.username,
+            email: updated.email,
+            role: updated.role,
+            profilePhoto: updated.profile_photo,
+            profilePhotoPath: updated.profile_photo_path,
+          },
+          // Return both original filename and generated path for verification (Step 8)
+          fileUpload: fileUploadInfo
+        },
+      });
+    } catch (error) {
+      console.error('Profile setup error:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to complete profile setup.',
+        code: 'PROFILE_SETUP_FAILED',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined,
+      });
     }
   },
 

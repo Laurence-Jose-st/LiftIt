@@ -54,6 +54,9 @@ Thumbs.db
 *.tsbuildinfo
 .eslintcache
 
+# File uploads (local - not used, cloud storage only)
+uploads/
+
 # Devin AI Agent
 .agents
 .devin

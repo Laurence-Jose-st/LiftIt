@@ -5,6 +5,7 @@ import SignupPage from './pages/SignupPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import AdminPage from './pages/AdminPage'
+import ProfileSetupPage from './pages/ProfileSetupPage'
 import AdminRoute from './components/AdminRoute'
 import UserRoute from './components/UserRoute'
 import WorkoutPage from './pages/WorkoutPage'
@@ -46,6 +47,11 @@ function App() {
           } />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/profile-setup" element={
+            <UserRoute>
+              <ProfileSetupPage />
+            </UserRoute>
+          } />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/admin" element={
