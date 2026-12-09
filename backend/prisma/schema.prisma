@@ -20,6 +20,9 @@ model users {
   pending_email               String?        @db.VarChar(255)
   reset_token                 String?        @db.VarChar(255)
   reset_token_expires         DateTime?      @db.Timestamptz(6)
+  bio                         String?        @db.Text
+  profile_photo               String?        @db.VarChar(255)
+  profile_photo_path          String?        @db.VarChar(500)
   created_at                  DateTime?      @default(now()) @db.Timestamptz(6)
   meal_logs                   meal_logs[]
   workout_logs                workout_logs[]

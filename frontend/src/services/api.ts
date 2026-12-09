@@ -92,6 +92,42 @@ export const updateProfile = async (profile: { username?: string }): Promise<Use
   return data.data;
 };
 
+export const profileSetup = async (formData: FormData): Promise<any> => {
+  const token = localStorage.getItem('token');
+  const headers: { Authorization?: string } = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_BASE}/users/auth/profile-setup`, {
+    method: 'POST',
+    headers: headers,
+    body: formData, // FormData for file upload - don't set Content-Type header
+  });
+
+  // Handle non-JSON responses (like HTML error pages)
+  const contentType = response.headers.get('content-type');
+  let data;
+
+  if (contentType && contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    // If response is not JSON, read as text for error message
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: text || 'Server returned non-JSON response' };
+    }
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || 'Failed to complete profile setup');
+  }
+
+  return data;
+};
+
 // Workout API
 export const workoutService = {
   getWorkouts: async () => {
@@ -297,7 +333,6 @@ export const mealService = {
       throw new Error(data.error || 'Failed to fetch meals');
     }
 
-    console.log('API getMeals response:', data);
     return data;
   },
 

@@ -3,6 +3,8 @@ import crypto from 'crypto';
 import prisma from '../lib/prisma.js';
 import { generateToken } from '../middleware/auth.js';
 import { sendPasswordResetEmail, sendPasswordResetConfirmationEmail, sendVerificationCode } from '../utils/emailService.js';
+import { uploadToStorage, deleteFromStorage } from '../utils/storage.js';
+import { generateUniqueFilename } from '../middleware/upload.js';
 
 export const authController = {
   /**
@@ -11,8 +13,6 @@ export const authController = {
   async validateEmail(req, res) {
     try {
       const { email } = req.body;
-
-      console.log('Email validation request for:', email);
 
       if (!email) {
         res.status(400).json({
@@ -69,8 +69,6 @@ export const authController = {
   async requestVerification(req, res) {
     try {
       const { email } = req.body;
-
-      console.log('Email verification request for:', email);
 
       if (!email) {
         res.status(400).json({
@@ -158,7 +156,6 @@ export const authController = {
       // Step 4: Send verification code email (this validates the email is real)
       try {
         await sendVerificationCode(email, verificationCode);
-        console.log('Verification code sent to:', email);
       } catch (emailError) {
         console.error('Failed to send verification code:', emailError.message);
 
@@ -202,10 +199,7 @@ export const authController = {
     try {
       const { email, code } = req.body;
 
-      console.log('Email verification request with code');
-
       if (!email || !code) {
-        console.log('Email verification failed: Missing email or code');
         res.status(400).json({
           success: false,
           error: 'Email and verification code are required.',
@@ -214,7 +208,6 @@ export const authController = {
         return;
       }
 
-      console.log('Finding user with verification code');
       const user = await prisma.users.findFirst({
         where: {
           pending_email: email.toLowerCase().trim(),
@@ -226,7 +219,6 @@ export const authController = {
       });
 
       if (!user) {
-        console.log('Email verification failed: Invalid or expired code');
         res.status(400).json({
           success: false,
           error: 'Invalid or expired verification code. Please request a new code.',
@@ -276,7 +268,6 @@ export const authController = {
       }
 
       if (password.length < 6) {
-        console.log('Signup failed: Password too short');
         res.status(400).json({
           success: false,
           error: 'Password must be at least 6 characters long.',
@@ -288,7 +279,6 @@ export const authController = {
       // Verify the email with the token
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email)) {
-        console.log('Signup failed: Invalid email format');
         res.status(400).json({
           success: false,
           error: 'Please provide a valid email address.',
@@ -309,7 +299,6 @@ export const authController = {
       });
 
       if (!pendingUser) {
-        console.log('Signup failed: Email not verified or verification expired');
         res.status(400).json({
           success: false,
           error: 'Email verification required or expired. Please verify your email first.',
@@ -319,14 +308,12 @@ export const authController = {
       }
 
       // Hash password using bcrypt with salt factor 10
-      console.log('Hashing password');
       const salt = await bcrypt.genSalt(10);
       const passwordHash = await bcrypt.hash(password, salt);
 
       // Default role upon signup is 'REGISTERED' (matching schema)
       const role = 'REGISTERED';
 
-      console.log('Updating user with signup data');
       const newUser = await prisma.users.update({
         where: { id: pendingUser.id },
         data: {
@@ -342,7 +329,6 @@ export const authController = {
         }
       });
 
-      console.log('User created successfully:', newUser.id);
       const token = generateToken(newUser);
 
       if (!token) {
@@ -416,10 +402,7 @@ export const authController = {
     try {
       const { email, password } = req.body;
 
-      console.log('Login attempt for email:', email);
-
       if (!email || !password) {
-        console.log('Login failed: Missing credentials');
         res.status(400).json({
           success: false,
           error: 'Email and password are required.',
@@ -438,13 +421,11 @@ export const authController = {
         return;
       }
 
-      console.log('Searching for user with email:', email.toLowerCase().trim());
       const user = await prisma.users.findUnique({
         where: { email: email.toLowerCase().trim() }
       });
 
       if (!user) {
-        console.log('Login failed: User not found');
         res.status(401).json({
           success: false,
           error: 'Invalid email or password.',
@@ -453,10 +434,8 @@ export const authController = {
         return;
       }
 
-      console.log('User found, comparing password hash');
       const isMatch = await bcrypt.compare(password, user.password_hash);
       if (!isMatch) {
-        console.log('Login failed: Password mismatch');
         res.status(401).json({
           success: false,
           error: 'Invalid email or password.',
@@ -466,7 +445,6 @@ export const authController = {
       }
 
       if (user.flagged) {
-        console.log('Login failed: Account flagged');
         res.status(403).json({
           success: false,
           error: `Account suspended. Please contact support or admin.`,
@@ -475,7 +453,6 @@ export const authController = {
         return;
       }
 
-      console.log('Generating token for user:', user.id);
       const token = generateToken(user);
 
       if (!token) {
@@ -629,14 +606,114 @@ export const authController = {
   },
 
   /**
+   * Profile Setup (Screen 2 of Sign Up Flow)
+   * Handles profile photo upload and additional profile information
+   * Requires JWT authentication (Step 4)
+   * Uploads to Supabase Storage (cloud bucket) instead of local disk
+   */
+  async profileSetup(req, res) {
+    try {
+      const userId = req.user?.userId;
+      if (!userId) {
+        res.status(401).json({
+          success: false,
+          error: 'Unauthorized. Authentication token required.',
+          code: 'AUTH_TOKEN_MISSING',
+        });
+        return;
+      }
+
+      const { username, bio } = req.body;
+      const profilePhoto = req.file; // File uploaded via multer (memory storage)
+
+      // Build update data object
+      const updateData = {};
+
+      if (username !== undefined) {
+        updateData.username = username.trim();
+      }
+
+      if (bio !== undefined) {
+        updateData.bio = bio.trim();
+      }
+
+      let fileUploadInfo = null;
+
+      if (profilePhoto) {
+        // Generate unique filename for cloud storage
+        const generatedFilename = generateUniqueFilename(profilePhoto.originalname, userId);
+
+        try {
+          // Upload to Supabase Storage (cloud bucket)
+          const uploadResult = await uploadToStorage(
+            profilePhoto.buffer,
+            generatedFilename,
+            profilePhoto.mimetype
+          );
+
+          // Store the cloud storage path and URL
+          updateData.profile_photo = generatedFilename;
+          updateData.profile_photo_path = uploadResult.url;
+
+          // Return file upload info for verification (Step 8)
+          fileUploadInfo = {
+            originalFilename: profilePhoto.originalname,
+            generatedFilename: generatedFilename,
+            generatedPath: uploadResult.path,
+            publicUrl: uploadResult.url,
+            size: profilePhoto.size,
+            mimetype: profilePhoto.mimetype
+          };
+        } catch (uploadError) {
+          console.error('File upload error:', uploadError);
+          return res.status(500).json({
+            success: false,
+            error: 'Failed to upload profile photo to cloud storage.',
+            code: 'STORAGE_UPLOAD_FAILED',
+            details: process.env.NODE_ENV === 'development' ? uploadError.message : undefined,
+          });
+        }
+      }
+
+      const updated = await prisma.users.update({
+        where: { id: userId },
+        data: updateData
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile setup completed successfully.',
+        data: {
+          user: {
+            id: updated.id,
+            username: updated.username,
+            email: updated.email,
+            role: updated.role,
+            profilePhoto: updated.profile_photo,
+            profilePhotoPath: updated.profile_photo_path,
+          },
+          // Return both original filename and generated path for verification (Step 8)
+          fileUpload: fileUploadInfo
+        },
+      });
+    } catch (error) {
+      console.error('Profile setup error:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to complete profile setup.',
+        code: 'PROFILE_SETUP_FAILED',
+        details: process.env.NODE_ENV === 'development' ? error.message : undefined,
+      });
+    }
+  },
+
+  /**
    * Request password reset
    * Generates a reset token and sends it via email (console log for now)
    */
   async forgotPassword(req, res) {
     try {
       const { email } = req.body;
-
-      console.log('Forgot password request for email:', email);
 
       if (!email) {
         console.log('Forgot password failed: Missing email');
@@ -655,8 +732,6 @@ export const authController = {
       // Always return success to prevent email enumeration
       // But only generate token if user exists
       if (user) {
-        console.log('User found, generating reset token');
-        
         // Generate reset token
         const resetToken = crypto.randomBytes(32).toString('hex');
         const resetTokenExpires = new Date(Date.now() + 3600000); // 1 hour from now
@@ -679,7 +754,6 @@ export const authController = {
 
         try {
           await sendPasswordResetEmail(user.email, resetLink);
-          console.log('Password reset email sent to:', user.email);
         } catch (emailError) {
           console.error('Failed to send password reset email:', emailError.message);
           console.error('Email error details:', emailError);
@@ -713,8 +787,6 @@ export const authController = {
     try {
       const { token, newPassword } = req.body;
 
-      console.log('Reset password request with token');
-
       if (!token || !newPassword) {
         console.log('Reset password failed: Missing token or password');
         res.status(400).json({
@@ -746,7 +818,6 @@ export const authController = {
       });
 
       if (!user) {
-        console.log('Reset password failed: Invalid or expired token');
         res.status(400).json({
           success: false,
           error: 'Invalid or expired reset token. Please request a new password reset.',
@@ -755,11 +826,9 @@ export const authController = {
         return;
       }
 
-      console.log('User found, hashing new password');
       const salt = await bcrypt.genSalt(10);
       const passwordHash = await bcrypt.hash(newPassword, salt);
 
-      console.log('Updating user password and clearing reset token');
       await prisma.users.update({
         where: { id: user.id },
         data: {
@@ -769,12 +838,9 @@ export const authController = {
         }
       });
 
-      console.log('Password reset successful for user:', user.id);
-
       // Send confirmation email
       try {
         await sendPasswordResetConfirmationEmail(user.email);
-        console.log('Password reset confirmation email sent to:', user.email);
       } catch (emailError) {
         console.error('Failed to send password reset confirmation email:', emailError);
         // Continue anyway - password is already reset

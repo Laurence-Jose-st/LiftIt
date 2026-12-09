@@ -45,11 +45,7 @@ function AdminPage() {
   })
 
   useEffect(() => {
-    console.log('AdminPage - User role check:', user?.role)
-    console.log('AdminPage - User role (uppercase):', user?.role?.toUpperCase())
-
     if (!user || user.role?.toUpperCase() !== 'ADMIN') {
-      console.log('Access denied - redirecting to dashboard')
       window.location.href = '/dashboard'
       return
     }
@@ -61,12 +57,9 @@ function AdminPage() {
 
   const fetchUsers = async () => {
     try {
-      console.log('Fetching users from backend...')
       const response = await adminService.getAllUsers()
-      console.log('Users fetched:', response.data)
       setUsers(response.data || [])
     } catch (error) {
-      console.error('Error fetching users:', error)
       alert('Failed to fetch users from backend')
     }
   }

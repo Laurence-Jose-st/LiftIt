@@ -2,6 +2,7 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import { Carousel } from 'react-bootstrap'
 import { useAuth } from '../contexts/AuthContext'
 import WorkoutCharts from '../components/WorkoutCharts'
+import FlashMessage from '../components/FlashMessage'
 import { workoutService, mealService } from '../services/api'
 import { useState, useEffect } from 'react'
 import Navigation from '../components/Navigation'
@@ -108,6 +109,7 @@ function Dashboard() {
 
   return (
     <>
+      <FlashMessage />
       <div className="container-fluid py-3 px-5">
         <div className="row align-items-center mt-2">
           <div className="col-4">

@@ -89,12 +89,9 @@ function MealsPage() {
         try {
             const response = await mealService.getMeals()
             const meals = response.data || []
-            console.log('Fetched meals:', meals)
-            console.log('Today (toDateString):', new Date().toDateString())
             setLoggedMeals(meals)
             calculateDailyTotals(meals)
         } catch (error) {
-            console.error('Error fetching meals:', error)
             // Keep empty for guests
             setLoggedMeals([])
             setDailyTotals({
@@ -109,13 +106,10 @@ function MealsPage() {
 
     const calculateDailyTotals = (meals: any[]) => {
         const today = new Date().toDateString()
-        console.log('Filtering for today:', today)
         const todayMeals = meals.filter((meal: any) => {
             const mealDate = new Date(meal.created_at).toDateString()
-            console.log(`Meal: ${meal.food_name}, Date: ${mealDate}, Match: ${mealDate === today}`)
             return mealDate === today
         })
-        console.log('Today meals found:', todayMeals)
 
         const totals = todayMeals.reduce((acc, meal) => {
             acc.calories += meal.calories || 0
@@ -415,25 +409,18 @@ function MealsPage() {
                                         console.log('Rendering Today tab, today:', today)
                                         const todayMeals = loggedMeals.filter((meal: any) => {
                                             const mealDate = new Date(meal.created_at).toDateString()
-                                            console.log(`Render check - Meal: ${meal.food_name}, Date: ${mealDate}, Match: ${mealDate === today}`)
                                             return mealDate === today
                                         })
-                                        console.log('Today meals to render:', todayMeals)
 
                                         // Group by category
                                         const categories = ['breakfast', 'lunch', 'dinner', 'snack']
-                                        console.log('Categories to render:', categories)
 
                                         return categories.map((category) => {
                                             const categoryMeals = todayMeals.filter((meal: any) => {
-                                                const match = meal.meal_type === category
-                                                console.log(`Category check - Meal: ${meal.food_name}, Type: ${meal.meal_type}, Category: ${category}, Match: ${match}`)
-                                                return match
+                                                return meal.meal_type === category
                                             })
-                                            console.log(`Category ${category} meals:`, categoryMeals)
 
                                             if (categoryMeals.length === 0) {
-                                                console.log(`Skipping ${category} - no meals`)
                                                 return null
                                             }
 
@@ -501,11 +488,9 @@ function MealsPage() {
                                             }
                                             mealsByDate[date].push(meal)
                                         })
-                                        console.log('Meals grouped by date:', mealsByDate)
 
                                         // Sort dates descending (newest first)
                                         const sortedDates = Object.keys(mealsByDate).sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
-                                        console.log('Sorted dates:', sortedDates)
 
                                         if (sortedDates.length === 0) {
                                             return (

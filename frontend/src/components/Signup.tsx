@@ -17,6 +17,7 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
     const [verificationCode, setVerificationCode] = useState('')
     const [verificationToken, setVerificationToken] = useState('')
     const [error, setError] = useState('')
+    const [successMessage, setSuccessMessage] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [isSendingCode, setIsSendingCode] = useState(false)
     const [isVerifying, setIsVerifying] = useState(false)
@@ -33,52 +34,61 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
         }
     }, [location.state])
 
-    // Send verification code when email is entered (debounced)
-    useEffect(() => {
-        const sendCode = async () => {
-            if (!email || emailVerified) return
+    // Validate email format
+    const isValidEmail = (email: string) => {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+        return emailRegex.test(email)
+    }
 
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-            if (!emailRegex.test(email)) return
-
-            setIsSendingCode(true)
-            setError('')
-            try {
-                const response = await fetch(`${API_BASE}/users/auth/request-verification`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ email }),
-                })
-
-                const data = await response.json()
-
-                if (data.success) {
-                    setCodeSent(true)
-                } else {
-                    // Handle specific error codes
-                    if (data.code === 'EMAIL_ALREADY_REGISTERED') {
-                        setError('This email is already registered. Please log in.')
-                    } else if (data.code === 'EMAIL_NOT_REAL') {
-                        setError('This email address does not exist or cannot receive emails. Please use a valid email.')
-                    } else {
-                        setError(data.error || 'Failed to send verification code')
-                    }
-                }
-            } catch (err) {
-                console.error('Verification request error:', err)
-            } finally {
-                setIsSendingCode(false)
-            }
+    // Send verification code (explicit button click)
+    const handleSendCode = async () => {
+        if (!email || !isValidEmail(email)) {
+            setError('Please enter a valid email address')
+            return
         }
 
-        const debounceTimer = setTimeout(() => {
-            sendCode()
-        }, 1000)
+        if (emailVerified) {
+            setError('Email is already verified')
+            return
+        }
 
-        return () => clearTimeout(debounceTimer)
-    }, [email, emailVerified])
+        setIsSendingCode(true)
+        setError('')
+        setSuccessMessage('')
+
+        try {
+            const response = await fetch(`${API_BASE}/users/auth/request-verification`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email }),
+            })
+
+            const data = await response.json()
+
+            if (data.success) {
+                setCodeSent(true)
+                setSuccessMessage('Verification code sent to your email!')
+                // Clear success message after 5 seconds
+                setTimeout(() => setSuccessMessage(''), 5000)
+            } else {
+                // Handle specific error codes
+                if (data.code === 'EMAIL_ALREADY_REGISTERED') {
+                    setError('This email is already registered. Please log in.')
+                } else if (data.code === 'EMAIL_NOT_REAL') {
+                    setError('This email address does not exist or cannot receive emails. Please use a valid email.')
+                } else {
+                    setError(data.error || 'Failed to send verification code')
+                }
+            }
+        } catch (err) {
+            console.error('Verification request error:', err)
+            setError('Failed to send verification code. Please try again.')
+        } finally {
+            setIsSendingCode(false)
+        }
+    }
 
     const handleVerifyCode = async () => {
         if (!verificationCode || verificationCode.length !== 6) {
@@ -117,6 +127,7 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
     const handleResendCode = async () => {
         setIsSendingCode(true)
         setError('')
+        setSuccessMessage('')
 
         try {
             const response = await fetch(`${API_BASE}/users/auth/request-verification`, {
@@ -131,7 +142,8 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
 
             if (data.success) {
                 setCodeSent(true)
-                setError('')
+                setSuccessMessage('Verification code resent to your email!')
+                setTimeout(() => setSuccessMessage(''), 5000)
             } else {
                 setError(data.error || 'Failed to send verification code')
             }
@@ -186,6 +198,12 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
                             </div>
                         )}
 
+                        {successMessage && (
+                            <div className="alert alert-success bg-charcoal border-0 text-pure-white" role="alert">
+                                {successMessage}
+                            </div>
+                        )}
+
                     <form onSubmit={handleSubmit}>
                         <div className="mb-3">
                             <label htmlFor="username" className="form-label text-pure-white text-fonts">Username</label>
@@ -205,22 +223,29 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
                                 <label htmlFor="email" className="form-label text-pure-white text-fonts">
                                     Email address
                                 </label>
-                                <input
-                                    type="email"
-                                    className="form-control border-0 border-bottom bg-charcoal text-pure-white text-fonts"
-                                    id="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    disabled={emailVerified}
-                                    required
-                                    placeholder="Enter your email"
-                                />
-                                {isSendingCode && (
-                                    <small className="text-off-white text-fonts">Sending verification code...</small>
-                                )}
-                                {codeSent && !emailVerified && (
-                                    <small className="text-neon-yellow text-fonts">Verification code sent!</small>
-                                )}
+                                <div className="d-flex gap-2">
+                                    <input
+                                        type="email"
+                                        className="form-control border-0 border-bottom bg-charcoal text-pure-white text-fonts"
+                                        id="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        disabled={emailVerified}
+                                        required
+                                        placeholder="Enter your email"
+                                    />
+                                    {!emailVerified && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-primary border-0 text-fonts"
+                                            onClick={handleSendCode}
+                                            disabled={isSendingCode || !email || !isValidEmail(email)}
+                                            style={{ minWidth: '120px' }}
+                                        >
+                                            {isSendingCode ? 'Sending...' : 'Send Code'}
+                                        </button>
+                                    )}
+                                </div>
                                 {emailVerified && (
                                     <small className="text-neon-yellow text-fonts">✓ Email verified</small>
                                 )}
@@ -262,6 +287,14 @@ function Signup({ onSubmit, title = 'Signup' }: SignupProps) {
                                             Resend code
                                         </button>
                                     </div>
+                                </div>
+                            )}
+
+                            {!emailVerified && !codeSent && email && isValidEmail(email) && (
+                                <div className="mb-3">
+                                    <small className="text-off-white text-fonts">
+                                        Click "Send Code" to receive a verification code at your email address
+                                    </small>
                                 </div>
                             )}
 
