@@ -23,12 +23,18 @@ const STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'profile-photos';
  */
 export async function uploadToStorage(fileBuffer, filename, contentType) {
   if (!supabase) {
-    throw new Error('Supabase client not configured');
+    throw new Error('Supabase client not configured. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables.');
   }
 
   try {
     // Ensure bucket exists (create if it doesn't)
-    const { data: buckets } = await supabase.storage.listBuckets();
+    const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+    
+    if (listError) {
+      console.error('Failed to list buckets:', listError);
+      throw new Error(`Failed to list Supabase buckets: ${listError.message}`);
+    }
+    
     const bucketExists = buckets?.some(b => b.name === STORAGE_BUCKET);
 
     if (!bucketExists) {
@@ -40,7 +46,7 @@ export async function uploadToStorage(fileBuffer, filename, contentType) {
 
       if (createError) {
         console.error('Failed to create bucket:', createError);
-        throw new Error('Failed to create storage bucket');
+        throw new Error(`Failed to create storage bucket '${STORAGE_BUCKET}': ${createError.message}`);
       }
     }
 
@@ -49,12 +55,12 @@ export async function uploadToStorage(fileBuffer, filename, contentType) {
       .from(STORAGE_BUCKET)
       .upload(filename, fileBuffer, {
         contentType: contentType,
-        upsert: false, // Don't overwrite existing files
+        upsert: true, // Allow overwriting if file exists (with unique filename, this is safe)
       });
 
     if (error) {
       console.error('Supabase upload error:', error);
-      throw new Error(`Failed to upload file: ${error.message}`);
+      throw new Error(`Supabase Storage upload failed: ${error.message} (Bucket: ${STORAGE_BUCKET}, Path: ${filename})`);
     }
 
     // Get public URL
