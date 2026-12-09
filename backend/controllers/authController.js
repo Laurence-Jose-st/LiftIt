@@ -670,7 +670,8 @@ export const authController = {
             success: false,
             error: 'Failed to upload profile photo to cloud storage.',
             code: 'STORAGE_UPLOAD_FAILED',
-            details: process.env.NODE_ENV === 'development' ? uploadError.message : undefined,
+            details: uploadError.message || 'Unknown storage error',
+            stack: process.env.NODE_ENV === 'development' ? uploadError.stack : undefined,
           });
         }
       }
