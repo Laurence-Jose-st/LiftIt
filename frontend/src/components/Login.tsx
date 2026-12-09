@@ -34,8 +34,6 @@ function Login({
     try {
       if (onLogin) {
         await onLogin({ email, password })
-      } else {
-        console.log('Login credentials:', { email, password, rememberMe })
       }
     } catch (err) {
       setError('Login failed. Please check your credentials.')

@@ -37,9 +37,7 @@ function Navigation() {
       setNotifications(response.data)
       setUnreadCount(unread)
     } catch (error) {
-      console.error('Error fetching notifications:', error)
       // Temporarily disable notifications until table is created
-      console.log('Notifications feature disabled until database migration is applied')
       setNotifications([])
       setUnreadCount(0)
     }

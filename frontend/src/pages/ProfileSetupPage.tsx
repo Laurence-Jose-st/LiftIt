@@ -38,7 +38,6 @@ function ProfileSetupPage() {
       if (profilePhoto) formData.append('profilePhoto', profilePhoto)
 
       const response = await profileSetup(formData)
-      console.log('Profile setup successful:', response)
 
       // Update user in AuthContext if needed
       if (response.data.user) {

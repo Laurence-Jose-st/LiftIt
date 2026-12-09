@@ -11,24 +11,17 @@ function AdminRoute({ children }: AdminRouteProps) {
   const navigate = useNavigate()
 
   useEffect(() => {
-    console.log('AdminRoute - User role check:', user?.role)
-    console.log('AdminRoute - User role (uppercase):', user?.role?.toUpperCase())
-    console.log('AdminRoute - Loading state:', loading)
-    
     // Don't redirect while loading
     if (loading) {
-      console.log('Still loading auth state, waiting...')
       return
     }
 
     if (!user) {
-      console.log('No user found, redirecting to login')
       navigate('/login')
       return
     }
 
     if (user.role?.toUpperCase() !== 'ADMIN') {
-      console.log('User is not ADMIN, redirecting to dashboard')
       navigate('/dashboard')
       return
     }

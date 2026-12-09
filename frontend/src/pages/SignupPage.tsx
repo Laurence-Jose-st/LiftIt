@@ -10,7 +10,6 @@ function SignupPage() {
   const handleSignup = async (data: { username: string; email: string; password: string; verificationToken: string }) => {
     try {
       const response = await registerUser(data)
-      console.log('User signed up:', response)
 
       // Use AuthContext login function
       login(response.data.token, response.data.user)

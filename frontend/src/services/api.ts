@@ -105,10 +105,24 @@ export const profileSetup = async (formData: FormData): Promise<any> => {
     body: formData, // FormData for file upload - don't set Content-Type header
   });
 
-  const data = await response.json();
+  // Handle non-JSON responses (like HTML error pages)
+  const contentType = response.headers.get('content-type');
+  let data;
+
+  if (contentType && contentType.includes('application/json')) {
+    data = await response.json();
+  } else {
+    // If response is not JSON, read as text for error message
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: text || 'Server returned non-JSON response' };
+    }
+  }
 
   if (!response.ok) {
-    throw new Error(data.error || 'Failed to complete profile setup');
+    throw new Error(data.error || data.message || 'Failed to complete profile setup');
   }
 
   return data;
@@ -319,7 +333,6 @@ export const mealService = {
       throw new Error(data.error || 'Failed to fetch meals');
     }
 
-    console.log('API getMeals response:', data);
     return data;
   },
 
